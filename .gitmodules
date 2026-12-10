@@ -1,0 +1,3 @@
+[submodule "xilinx/axi4-uart-mini/rtl/axi4-lite-slave"]
+	path = xilinx/axi4-uart-mini/rtl/axi4-lite-slave
+	url = git@github.com:mikhailkhokhlov/axi4-lite-slave.git
