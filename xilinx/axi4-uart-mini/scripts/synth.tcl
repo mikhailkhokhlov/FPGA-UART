@@ -18,21 +18,36 @@ set_property source_mgmt_mode All [current_project]
 # Read additional RTL modules
 # --------------------------------------------------
 
-set verilog_files [glob -nocomplain "$RTL_DIR/*.v"]
+set verilog_files [list \
+    ../../lib/uart_tx.v \
+    ../../lib/uart_rx.v \
+    $RTL_DIR/uart-ctrl-reg.v \
+    $RTL_DIR/uart-status-reg.v \
+    $RTL_DIR/uart-mini-reg-file.v \
+    $RTL_DIR/uart-reg-file-impl.v \
+    $RTL_DIR/async-fifo-fwft.v \
+    $RTL_DIR/axi-uart-mini.v \
+    $RTL_DIR/uart-mmcm-25mhz.v \
+]
 
-if {[llength $verilog_files] == 0} {
-    error "No Verilog source files found in $RTL_DIR"
-}
+set axi4l_verilog_files [glob -nocomplain "$AXI4LITE_DIR/*.v"]
+lappend verilog_files {*}$axi4l_verilog_files
 
 foreach f $verilog_files {
     puts "Reading Verilog: $f"
     read_verilog $f
 }
 
-foreach f [glob -nocomplain "$RTL_DIR/*.sv"] {
-    puts "Reading SystemVerilog: $f"
-    read_verilog -sv $f
-}
+# --------------------------------------------------
+# Enable XPM recognition
+# --------------------------------------------------
+
+auto_detect_xpm
+
+#foreach f [glob -nocomplain "$RTL_DIR/*.sv"] {
+#    puts "Reading SystemVerilog: $f"
+#    read_verilog -sv $f
+#}
 
 # --------------------------------------------------
 # Prepare Block Design
@@ -60,6 +75,7 @@ read_xdc $XDC_FILE
 synth_design \
     -top "${BD_NAME}_wrapper" \
     -part $FPGA_PART \
+    -include_dirs $AXI4LITE_DIR \
     -flatten_hierarchy rebuilt
 
 # --------------------------------------------------

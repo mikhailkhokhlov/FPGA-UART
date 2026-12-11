@@ -21,6 +21,7 @@ set IP_REPO "./ip_repo"
 
 # Source directories
 set RTL_DIR "./rtl"
+set AXI4LITE_DIR "./$RTL_DIR/axi4-lite-slave"
 set XDC_FILE "./constraints/zybo_z7.xdc"
 
 # Build directories
