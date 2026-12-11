@@ -98,9 +98,9 @@ module uart_mini_reg_file
         .i_read_enable  ( read_addr_valid  ),
         .o_read_data    ( read_data        ),
 
-	.o_uart_tx      ( o_uart_tx        ),
+        .o_uart_tx      ( o_uart_tx        ),
         .i_uart_rx      ( i_uart_rx        ),
-	.o_interrupt    ( o_interrupt      )
+        .o_interrupt    ( o_interrupt      )
     );
 
 endmodule
