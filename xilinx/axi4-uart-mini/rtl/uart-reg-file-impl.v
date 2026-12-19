@@ -23,6 +23,8 @@ module uart_reg_file_impl(
     input  wire [ 3:0] i_read_addr,
     input  wire        i_read_enable,
     output wire [31:0] o_read_data,
+    output wire        o_read_data_valid,
+    output wire        o_read_data_error,
 
     output wire        o_uart_tx,
     input  wire        i_uart_rx,
@@ -44,6 +46,13 @@ module uart_reg_file_impl(
         .i_launch      ( locked_25mhz ),
         .o_reset       ( uart_areset  )
     );
+
+    wire fifo_tx_full;
+    wire fifo_tx_wr_rst_busy;
+    wire fifo_tx_wr_en;
+
+    wire fifo_tx_empty;
+    wire fifo_tx_rd_rst_busy;
 
     reg reg_wr_enable [1:0];
     wire [31:0] reg_data_out [1:0];
@@ -71,13 +80,6 @@ module uart_reg_file_impl(
         .o_enable_intr   ( enable_intr      )
     );
 
-    wire fifo_tx_full;
-    wire fifo_tx_wr_rst_busy;
-    wire fifo_tx_wr_en;
-
-    wire fifo_tx_empty;
-    wire fifo_tx_rd_rst_busy;
-
     wire uart_tx_ready;
     wire uart_tx_data_valid;
     wire [7:0] uart_tx_data;
@@ -102,7 +104,7 @@ module uart_reg_file_impl(
         .i_rst          ( reset_tx_fifo       )
     );
 
-    assign uart_tx_data_valid = fifo_tx_rd_en; //TODO: check it
+    assign uart_tx_data_valid = fifo_tx_rd_en;
 
     uart_tx uart_tx_0(
         .i_clk25MHz ( clock_25mhz        ),
@@ -148,8 +150,8 @@ module uart_reg_file_impl(
                     end
                 4'h0C:
                     begin
-                        reg_read_data = (~fifo_rx_empty & ~fifo_rx_rd_rst_busy) ? {24'b0, rx_data_downstream} : 32'h00;
-                        fifo_rx_rd_en = 1'b1;
+                        reg_read_data = (~fifo_rx_empty & ~fifo_rx_rd_rst_busy) ? { 24'b0, rx_data_downstream } : 32'h00;
+                        fifo_rx_rd_en = (~fifo_rx_empty & ~fifo_rx_rd_rst_busy) ? 1'b1 : 1'b0;
                     end
             endcase
         end
@@ -169,10 +171,6 @@ module uart_reg_file_impl(
 
     assign fifo_rx_rw_en = rx_uart_data_valid & (!fifo_rx_full & !fifo_rx_wr_rst_busy) ? 1'b1 : 1'b0;
     assign fifo_rx_overrun_error = (rx_uart_data_valid & (fifo_rx_full | fifo_rx_wr_rst_busy)) ? 1'b1 : 1'b0;
-
-//    assign fifo_rx_rd_en = read_rx_fifo & (~fifo_rx_empty & ~fifo_rx_rd_rst_busy);
-    // TODO: in case of true (read_rx_fifo & fifo_rx_empty) we have to return
-    // bus error BRESP=SLVERR. Need to modify axi4 lite module
 
     async_fifo_fwft #(.FIFO_DEPTH(16)) rx_fifo(
         .i_wr_clk       ( clock_25mhz         ),
@@ -199,6 +197,8 @@ module uart_reg_file_impl(
         .o_rx_data  ( rx_data_upstream   )
     );
 
+    assign o_read_data_valid = (fifo_rx_rd_en | clear_status_reg) ? 1'b1 : 1'b0;
+    assign o_read_data_error = (fifo_rx_empty & i_read_enable & (i_read_addr == 32'h0C)) ? 1'b1 : 1'b0;
     // TODO:
     assign o_interrupt = 1'b0;
 

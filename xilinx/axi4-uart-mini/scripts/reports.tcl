@@ -14,19 +14,19 @@ open_checkpoint $ROUTE_DCP
 # Timing summary
 # --------------------------------------------------
 
-report_timing_summary \
-    -delay_type min_max \
-    -max_paths 20 \
+report_timing_summary                      \
+    -delay_type min_max                    \
+    -max_paths 20                          \
     -file "$REPORT_DIR/timing_summary.rpt"
 
 # --------------------------------------------------
 # Detailed timing paths
 # --------------------------------------------------
 
-report_timing \
-    -delay_type max \
-    -max_paths 50 \
-    -sort_by slack \
+report_timing                              \
+    -delay_type max                        \
+    -max_paths 50                          \
+    -sort_by slack                         \
     -file "$REPORT_DIR/timing_details.rpt"
 
 # --------------------------------------------------
@@ -37,8 +37,8 @@ report_utilization \
     -file "$REPORT_DIR/utilization.rpt"
 
 # Hierarchical utilization
-report_utilization \
-    -hierarchical \
+report_utilization                                   \
+    -hierarchical                                    \
     -file "$REPORT_DIR/utilization_hierarchical.rpt"
 
 # --------------------------------------------------

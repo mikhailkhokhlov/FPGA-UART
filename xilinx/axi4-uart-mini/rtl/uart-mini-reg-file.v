@@ -69,6 +69,8 @@ module uart_mini_reg_file
     wire [ 3:0] read_addr;
     wire        read_addr_valid;
     wire [31:0] read_data;
+    wire        read_data_valid;
+    wire        read_data_error;
 
     s_axi4l_rd_channel slave_read_channel(
         .i_axi_clock        ( i_axi_clock        ),
@@ -85,18 +87,22 @@ module uart_mini_reg_file
 
         .o_raddr            ( read_addr          ),
         .o_raddr_valid      ( read_addr_valid    ),
-        .i_rdata            ( read_data          )
+        .i_rdata            ( read_data          ),
+        .i_rdata_valid      ( read_data_valid    ),
+        .i_rdata_error      ( read_data_error    )
     );
 
     uart_reg_file_impl uart_reg_file_impl0(
-        .i_clock        ( i_axi_clock      ),
-        .i_aresetn      ( i_axi_aresetn    ),
-        .i_write_data   ( write_data       ),
-        .i_write_addr   ( write_addr       ),
-        .i_write_enable ( write_data_valid ),
-        .i_read_addr    ( read_addr        ),
-        .i_read_enable  ( read_addr_valid  ),
-        .o_read_data    ( read_data        ),
+        .i_clock           ( i_axi_clock      ),
+        .i_aresetn         ( i_axi_aresetn    ),
+        .i_write_data      ( write_data       ),
+        .i_write_addr      ( write_addr       ),
+        .i_write_enable    ( write_data_valid ),
+        .i_read_addr       ( read_addr        ),
+        .i_read_enable     ( read_addr_valid  ),
+        .o_read_data       ( read_data        ),
+        .o_read_data_valid ( read_data_valid  ),
+        .o_read_data_error ( read_data_error  ),
 
         .o_uart_tx      ( o_uart_tx        ),
         .i_uart_rx      ( i_uart_rx        ),

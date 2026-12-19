@@ -18,16 +18,17 @@ set_property source_mgmt_mode All [current_project]
 # Read additional RTL modules
 # --------------------------------------------------
 
-set verilog_files [list \
-    ../../lib/uart_tx.v \
-    ../../lib/uart_rx.v \
-    $RTL_DIR/uart-ctrl-reg.v \
-    $RTL_DIR/uart-status-reg.v \
+set verilog_files [list           \
+    ../../lib/uart_tx.v           \
+    ../../lib/uart_rx.v           \
+    $RTL_DIR/uart-reset.v         \
+    $RTL_DIR/uart-ctrl-reg.v      \
+    $RTL_DIR/uart-status-reg.v    \
     $RTL_DIR/uart-mini-reg-file.v \
     $RTL_DIR/uart-reg-file-impl.v \
-    $RTL_DIR/async-fifo-fwft.v \
-    $RTL_DIR/axi-uart-mini.v \
-    $RTL_DIR/uart-mmcm-25mhz.v \
+    $RTL_DIR/async-fifo-fwft.v    \
+    $RTL_DIR/axi-uart-mini.v      \
+    $RTL_DIR/uart-mmcm-25mhz.v    \
 ]
 
 set axi4l_verilog_files [glob -nocomplain "$AXI4LITE_DIR/*.v"]
@@ -72,9 +73,9 @@ read_xdc $XDC_FILE
 # Synthesis
 # --------------------------------------------------
 
-synth_design \
-    -top "${BD_NAME}_wrapper" \
-    -part $FPGA_PART \
+synth_design                    \
+    -top "${BD_NAME}_wrapper"   \
+    -part $FPGA_PART            \
     -include_dirs $AXI4LITE_DIR \
     -flatten_hierarchy rebuilt
 

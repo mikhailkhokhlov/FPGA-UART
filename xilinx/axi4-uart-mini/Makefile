@@ -9,9 +9,7 @@ VIVADO       ?= vivado
 VIVADO_FLAGS ?= -mode batch -nolog -nojournal
 
 # Project configuration
-PROJECT      := zybo_design
-TOP          := top
-PART         := xc7z020clg400-1
+TOP          := uart_top
 
 # Directories
 BUILD_DIR    := build
