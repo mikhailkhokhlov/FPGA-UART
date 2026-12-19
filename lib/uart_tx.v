@@ -3,12 +3,12 @@
 
 `timescale 1ns / 1ps
 
-module uart_tx(input i_clk25MHz,
-               input i_reset,
-               input [7:0] i_tx_data,
-               input i_valid,
-               output o_tx,
-               output o_ready);
+module uart_tx(input wire        i_clk25MHz,
+               input wire        i_reset,
+               input wire  [7:0] i_tx_data,
+               input wire        i_valid,
+               output wire       o_tx,
+               output wire       o_ready);
   
   parameter IDLE      = 2'b00;
   parameter START_BIT = 2'b01;

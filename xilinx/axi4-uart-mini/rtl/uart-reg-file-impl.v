@@ -11,6 +11,7 @@
 `include "uart-ctrl-reg.v"
 `include "uart-status-reg.v"
 `include "uart-mmcm-25mhz.v"
+`include "uart-reset.v"
 `include "async-fifo-fwft.v"
 
 module uart_reg_file_impl(
@@ -28,52 +29,66 @@ module uart_reg_file_impl(
     output wire        o_interrupt
 );
     wire clock_25mhz;
+    wire locked_25mhz;
+    wire uart_areset;
 
     uart_mmcm uart_mmcm0(
-        .i_clock_50mhz ( i_clock     ),
-        .o_clock_25mhz ( clock_25mhz ),
-        .o_clock_50mhz (             ),
-        .o_locked      (             )
+        .i_clock_50mhz ( i_clock      ),
+        .o_clock_25mhz ( clock_25mhz  ),
+        .o_clock_50mhz (              ),
+        .o_locked      ( locked_25mhz )
     );
+
+    uart_reset uart_reset0(
+        .i_clock_25mhz ( clock_25mhz  ),
+        .i_launch      ( locked_25mhz ),
+        .o_reset       ( uart_areset  )
+    );
+
+    reg reg_wr_enable [1:0];
+    wire [31:0] reg_data_out [1:0];
+
+    always @(*) begin
+        reg_wr_enable[0] = 1'b0;
+        reg_wr_enable[1] = 1'b0;
+        case (i_write_addr)
+            4'h00: reg_wr_enable[0] = (i_write_enable) ? 1'b1 : 1'b0;
+            4'h08: reg_wr_enable[1] = (i_write_enable & (~fifo_tx_full & ~fifo_tx_wr_rst_busy)) ? 1'b1 : 1'b0;
+        endcase
+    end
 
     wire reset_tx_fifo;
     wire reset_rx_fifo;
     wire enable_intr;
 
-    wire ctrl_reg_en = (i_write_enable & i_write_addr == 4'h00);
-
     uart_ctrl_reg ctrl_reg( 
-        .i_clock         ( i_clock       ),
-        .i_aresetn       ( i_aresetn     ),
-        .i_en            ( ctrl_reg_en   ),
-        .i_ctrl_data     ( i_write_data  ),
-        .o_reset_tx_fifo ( reset_tx_fifo ),
-        .o_reset_rx_fifo ( reset_rx_fifo ),
-        .o_enable_intr   ( enable_intr   )
+        .i_clock         ( i_clock          ),
+        .i_aresetn       ( i_aresetn        ),
+        .i_en            ( reg_wr_enable[0] ),
+        .i_ctrl_data     ( i_write_data     ),
+        .o_reset_tx_fifo ( reset_tx_fifo    ),
+        .o_reset_rx_fifo ( reset_rx_fifo    ),
+        .o_enable_intr   ( enable_intr      )
     );
-
-    wire tx_wr_en;
-
-    assign tx_wr_en = (i_write_enable & i_write_addr == 4'h08);
 
     wire fifo_tx_full;
     wire fifo_tx_wr_rst_busy;
     wire fifo_tx_wr_en;
-   
-    assign fifo_tx_wr_en = tx_wr_en & (~fifo_tx_full & ~fifo_tx_wr_rst_busy);
 
     wire fifo_tx_empty;
     wire fifo_tx_rd_rst_busy;
+
     wire uart_tx_ready;
     wire uart_tx_data_valid;
     wire [7:0] uart_tx_data;
+
     wire fifo_tx_rd_en;
-   
+
     assign fifo_tx_rd_en = uart_tx_ready & (~fifo_tx_empty & ~fifo_tx_rd_rst_busy);
 
     async_fifo_fwft #(.FIFO_DEPTH(16)) tx_fifo(
         .i_wr_clk       ( i_clock             ),
-        .i_wr_en        ( fifo_tx_wr_en       ),
+        .i_wr_en        ( reg_wr_enable[1]    ),
         .i_din          ( i_write_data[7:0]   ),
         .o_full         ( fifo_tx_full        ),
         .o_wr_rst_busy  ( fifo_tx_wr_rst_busy ),
@@ -83,6 +98,7 @@ module uart_reg_file_impl(
         .o_dout         ( uart_tx_data        ),
         .o_empty        ( fifo_tx_empty       ),
         .o_rd_rst_busy  ( fifo_tx_rd_rst_busy ),
+
         .i_rst          ( reset_tx_fifo       )
     );
 
@@ -90,25 +106,26 @@ module uart_reg_file_impl(
 
     uart_tx uart_tx_0(
         .i_clk25MHz ( clock_25mhz        ),
-        .i_reset    ( ~i_aresetn         ), // TODO: use uart_mmcm0 locked for reset uart
+        .i_reset    ( uart_areset        ),
         .i_tx_data  ( uart_tx_data       ),
         .i_valid    ( uart_tx_data_valid ),
         .o_tx       ( o_uart_tx          ),
         .o_ready    ( uart_tx_ready      )
     );
 
-    wire status;
+    wire [31:0] status;
+    wire [31:0] read_status;
     wire fifo_rx_empty;
     wire fifo_rx_rd_rst_busy;
-    wire fifo_rx_rd_en;
-    reg read_rx_fifo;
-    reg read_status_reg;
+
+    reg fifo_rx_rd_en;
+    reg clear_status_reg;
 
     wire fifo_rx_rw_en;
     wire fifo_rx_full;
     wire fifo_rx_wr_rst_busy;
     wire fifo_rx_overrun_error;
- 
+
     wire uart_frame_error;
     wire rx_uart_data_valid;
     wire [7:0] rx_data_upstream;
@@ -118,20 +135,21 @@ module uart_reg_file_impl(
 
     always @(*) begin
         reg_read_data = 32'b0;
-	read_rx_fifo = 1'b0;
-        read_status_reg = 1'b0;
+
+        fifo_rx_rd_en = 1'b0;
+        clear_status_reg = 1'b0;
 
         if (i_read_enable) begin
             case (i_read_addr)
                 4'h04:
                     begin
-                        reg_read_data = status;
-                        read_status_reg = 1'b1;
+                        reg_read_data = read_status;
+                        clear_status_reg = 1'b1;
                     end
                 4'h0C:
                     begin
-                        reg_read_data = {24'b0, rx_data_downstream};
-                        read_rx_fifo = 1'b1;
+                        reg_read_data = (~fifo_rx_empty & ~fifo_rx_rd_rst_busy) ? {24'b0, rx_data_downstream} : 32'h00;
+                        fifo_rx_rd_en = 1'b1;
                     end
             endcase
         end
@@ -139,24 +157,20 @@ module uart_reg_file_impl(
 
     assign o_read_data = reg_read_data;
 
+    assign status = { 25'b0, enable_intr, uart_frame_error, fifo_rx_full, fifo_rx_empty, fifo_rx_overrun_error, fifo_tx_full, fifo_tx_empty };
+
     uart_status_reg reg_status(
-        .i_clock           ( i_clock                 ),
-        .i_aresetn         ( i_aresetn               ),
-        .i_clear_status    ( read_status_reg         ),
-        .i_rx_frame_error  ( uart_frame_error        ),
-        .i_rx_fifo_full    ( fifo_rx_full            ), // TODO: CDC, sync it
-        .i_rx_fifo_empty   ( fifo_rx_empty           ),
-        .i_rx_fifo_overrun ( fifo_rx_overrun_error   ), // TODO: CDC, sync it
-        .i_tx_fifo_full    ( fifo_tx_full            ),
-        .i_tx_fifo_empty   ( fifo_tx_empty           ), // TODO: CDC, sync it
-        .i_enable_intr     ( enable_intr             ),
-        .o_status_data     ( status                  )
+        .i_clock           ( i_clock          ),
+        .i_aresetn         ( i_aresetn        ),
+        .i_clear_status    ( clear_status_reg ),
+        .i_q               ( status           ),
+        .o_status_data     ( read_status      )
     );
 
-    assign fifo_rx_rw_en = rx_uart_data_valid & (!fifo_rx_full & !fifo_rx_wr_rst_busy);
-    assign fifo_rx_overrun_error = rx_uart_data_valid & (fifo_rx_full | fifo_rx_wr_rst_busy);
+    assign fifo_rx_rw_en = rx_uart_data_valid & (!fifo_rx_full & !fifo_rx_wr_rst_busy) ? 1'b1 : 1'b0;
+    assign fifo_rx_overrun_error = (rx_uart_data_valid & (fifo_rx_full | fifo_rx_wr_rst_busy)) ? 1'b1 : 1'b0;
 
-    assign fifo_rx_rd_en = read_rx_fifo & (~fifo_rx_empty & ~fifo_rx_rd_rst_busy);
+//    assign fifo_rx_rd_en = read_rx_fifo & (~fifo_rx_empty & ~fifo_rx_rd_rst_busy);
     // TODO: in case of true (read_rx_fifo & fifo_rx_empty) we have to return
     // bus error BRESP=SLVERR. Need to modify axi4 lite module
 
@@ -172,12 +186,13 @@ module uart_reg_file_impl(
         .o_dout         ( rx_data_downstream  ),
         .o_empty        ( fifo_rx_empty       ),
         .o_rd_rst_busy  ( fifo_rx_rd_rst_busy ),
+
         .i_rst          ( reset_rx_fifo       )  //TODO: CDC: sync it!
     );
 
     uart_rx uart_rx_0(
         .i_clk25MHz ( clock_25mhz        ),
-        .i_reset    ( ~i_aresetn         ), // TODO: use uart_mmcm0 locked for reset uart
+        .i_reset    ( uart_areset        ),
         .i_rx       ( i_uart_rx          ),
         .o_stop_err ( uart_frame_error   ),
         .o_valid    ( rx_uart_data_valid ),
@@ -190,4 +205,3 @@ module uart_reg_file_impl(
 endmodule
 
 `endif  // _UART_REG_FILE_IMPL_V_
-

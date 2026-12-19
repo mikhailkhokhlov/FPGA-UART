@@ -105,4 +105,4 @@ module uart_mini_reg_file
 
 endmodule
 
-`endif // _UART_MINI_REG_FILE_V_
+`endif //  _UART_MINI_REG_FILE_V_

@@ -12,7 +12,7 @@ module uart_ctrl_reg(
 );
     reg q;
 
-    always @(posedge i_clock or negedge i_aresetn)
+    always @(posedge i_clock or negedge i_aresetn) // TODO: change to sync reset
         if (!i_aresetn)
             q <= 1'b1; // enable inrrupts on power reset
         else if (i_en)
@@ -20,6 +20,7 @@ module uart_ctrl_reg(
 
     assign o_enable_intr = q;
     assign o_reset_tx_fifo = i_ctrl_data[1] & i_en;
+    // TODO: rx_fifo reset signal shuld be synced to 25 Mhz  
     assign o_reset_rx_fifo = i_ctrl_data[2] & i_en;
 
 endmodule

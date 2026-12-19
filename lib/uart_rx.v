@@ -3,12 +3,12 @@
   
 `timescale 1ns / 1ps
 
-module uart_rx(input i_clk25MHz,
-               input i_reset,
-               input i_rx,
-               output o_stop_err,
-               output o_valid,
-               output [7:0] o_rx_data);
+module uart_rx(input wire        i_clk25MHz,
+               input wire        i_reset,
+               input wire        i_rx,
+               output wire       o_stop_err,
+               output wire       o_valid,
+               output wire [7:0] o_rx_data);
   
   parameter WAIT_FOR_START = 3'b000;
   parameter START_BIT      = 3'b001;
