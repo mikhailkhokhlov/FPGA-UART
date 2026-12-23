@@ -49,6 +49,14 @@ report_clock_utilization \
     -file "$REPORT_DIR/clock_utilization.rpt"
 
 # --------------------------------------------------
+# Clock domain crossing
+# --------------------------------------------------
+
+report_cdc                                 \
+    -details                               \
+    -file "$REPORT_DIR/cdc.rpt"
+
+# --------------------------------------------------
 # Design Rule Check
 # --------------------------------------------------
 
