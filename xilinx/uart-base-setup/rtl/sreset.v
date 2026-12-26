@@ -1,11 +1,13 @@
 `ifndef _ARESET_V_
-  `define _ARESET_V_
+`define _ARESET_V_
 
 `timescale 1ns / 1ps
 
-module areset(input i_clock,
-              input i_launch,
-              output o_reset);
+module sreset(
+    input wire  i_clock,
+    input wire  i_launch,
+    output wire o_reset
+);
 
   reg [3:0] reg_reset = 4'b0000;
    

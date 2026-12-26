@@ -3,8 +3,10 @@
 
 `timescale 1ns / 1ps
 
-module decoder_hex(input [3:0] i_value,
-                   output reg [6:0] o_hex_value);
+module decoder_hex(
+    input wire [3:0] i_value,
+    output reg [6:0] o_hex_value
+);
     
     always @(*)
       casex(i_value)
@@ -28,16 +30,18 @@ module decoder_hex(input [3:0] i_value,
       endcase
 endmodule 
 
-module pmod_ssd(input i_clock_125MHz,
-                input [7:0] i_data,
-                output o_seg_a,
-                output o_seg_b,
-                output o_seg_c,
-                output o_seg_d,
-                output o_seg_e,
-                output o_seg_f,
-                output o_seg_g,
-                output o_seg_sel);
+module pmod_ssd(
+    input wire       i_clock_125MHz,
+    input wire [7:0] i_data,
+    output wire      o_seg_a,
+    output wire      o_seg_b,
+    output wire      o_seg_c,
+    output wire      o_seg_d,
+    output wire      o_seg_e,
+    output wire      o_seg_f,
+    output wire      o_seg_g,
+    output wire      o_seg_sel
+);
 
     reg [14:0] counter;
     reg reg_seg_sel;
