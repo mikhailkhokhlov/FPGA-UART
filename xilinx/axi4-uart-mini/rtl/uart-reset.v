@@ -11,7 +11,7 @@ module uart_reset(input wire  i_clock_25mhz,
    
   always @(posedge i_clock_25mhz)
     if (i_launch)
-      reg_reset <= {reg_reset[2:0], 1'b1};
+      reg_reset <= { reg_reset[2:0], 1'b1 };
     else
       reg_reset <= 4'b0000;
     

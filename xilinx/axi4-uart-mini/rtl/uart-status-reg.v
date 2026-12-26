@@ -3,7 +3,7 @@
 
 module uart_status_reg(
     input  wire        i_clock,
-    input  wire        i_aresetn, // TODO: change to sync reset
+    input  wire        i_reset,
     input  wire        i_clear_status,
     input  wire [31:0] i_q,
     output wire [31:0] o_status_data
@@ -17,8 +17,8 @@ module uart_status_reg(
     always @(*)
         next_status = (reg_status & errors_mask) | i_q;
 
-    always @(posedge i_clock or negedge i_aresetn) // TODO: cheange to sync reset
-        if (~i_aresetn)
+    always @(posedge i_clock)
+        if (i_reset)
             reg_status <= 32'h00;
         else if (i_clear_status)
             reg_status <= 32'h00;

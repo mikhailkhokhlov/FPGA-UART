@@ -43,13 +43,13 @@ module uart_rx(input wire        i_clk25MHz,
   reg [7:0] reg_rx_data;
   reg [7:0] next_rx_data;
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       reg_counter <= 0;
   else
       reg_counter <= next_counter;
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       reg_bits_counter <= 3'b0;
     else
@@ -76,7 +76,7 @@ module uart_rx(input wire        i_clk25MHz,
   assign serial_period      = (reg_counter == 8'd218) ? 1'b1 : 1'b0;
   assign half_serial_period = (reg_counter == 8'd109) ? 1'b1 : 1'b0;
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       reg_state <= WAIT_FOR_START;
     else
@@ -105,7 +105,7 @@ module uart_rx(input wire        i_clk25MHz,
       endcase
     end
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       begin
         reg_start_bit <= 0;
@@ -141,7 +141,7 @@ module uart_rx(input wire        i_clk25MHz,
         next_data_bit = 0;
     end
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       reg_rx_data <= 8'b0;
     else

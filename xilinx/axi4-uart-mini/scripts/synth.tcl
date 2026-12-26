@@ -22,6 +22,8 @@ set verilog_files [list           \
     ../../lib/uart_tx.v           \
     ../../lib/uart_rx.v           \
     $RTL_DIR/uart-reset.v         \
+    $RTL_DIR/reset-sync.v         \
+    $RTL_DIR/dff-sync-rst.v       \
     $RTL_DIR/uart-ctrl-reg.v      \
     $RTL_DIR/uart-status-reg.v    \
     $RTL_DIR/uart-mini-reg-file.v \

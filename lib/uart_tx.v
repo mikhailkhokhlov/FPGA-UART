@@ -32,7 +32,7 @@ module uart_tx(input wire        i_clk25MHz,
   
   wire end_of_serial_period;
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       reg_state <= IDLE;
     else
@@ -52,7 +52,7 @@ module uart_tx(input wire        i_clk25MHz,
         next_state = (end_of_serial_period) ? IDLE : STOP_BIT;
     endcase
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       begin
         reg_bits_counter <= 0;
@@ -101,7 +101,7 @@ module uart_tx(input wire        i_clk25MHz,
       endcase
     end
   
-  always @(posedge i_clk25MHz, posedge i_reset)
+  always @(posedge i_clk25MHz)
     if (i_reset)
       reg_tx <= 1'b1;
     else

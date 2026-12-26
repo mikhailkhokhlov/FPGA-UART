@@ -6,7 +6,7 @@
 # Vivado executable
 VIVADO       ?= vivado
 
-VIVADO_FLAGS ?= -mode batch -nolog -nojournal
+VIVADO_FLAGS ?= -mode batch -nolog -nojournal -notrace
 
 # Project configuration
 TOP          := uart_top
@@ -35,9 +35,10 @@ COMMON_TCL   := scripts/common.tcl
 CONFIG_TCL   := config/project.tcl
 
 # Source files
-RTL_SOURCES := $(wildcard rtl/*.v) \
-               $(wildcard rtl/*.sv) \
-               $(wildcard rtl/*.vhd)
+RTL_SOURCES := $(wildcard rtl/*.v)      \
+               $(wildcard rtl/*.sv)     \
+               $(wildcard rtl/*.vhd)    \
+               $(wildcard ../../lib/*.v)
 
 XDC_SOURCES := $(wildcard constraints/*.xdc)
 

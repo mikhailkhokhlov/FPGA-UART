@@ -3,7 +3,7 @@
 
 module uart_ctrl_reg(
     input wire        i_clock,
-    input wire        i_aresetn,
+    input wire        i_reset,
     input wire        i_en,
     input wire [31:0] i_ctrl_data,
     output wire       o_reset_tx_fifo,
@@ -12,8 +12,8 @@ module uart_ctrl_reg(
 );
     reg q;
 
-    always @(posedge i_clock or negedge i_aresetn) // TODO: change to sync reset
-        if (!i_aresetn)
+    always @(posedge i_clock)
+        if (i_reset)
             q <= 1'b1; // enable inrrupts on power reset
         else if (i_en)
             q <= i_ctrl_data[0];

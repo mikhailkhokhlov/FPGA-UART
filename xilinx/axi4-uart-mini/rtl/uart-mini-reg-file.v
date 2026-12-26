@@ -5,6 +5,8 @@
 
 `include "axi4-lite-slave/s-axi4l-wr-channel.v"
 `include "axi4-lite-slave/s-axi4l-rd-channel.v"
+`include "reset-sync.v"
+`include "dff-sync-rst.v"
 `include "uart-reg-file-impl.v"
 
 module uart_mini_reg_file
@@ -72,6 +74,15 @@ module uart_mini_reg_file
     wire        read_data_valid;
     wire        read_data_error;
 
+    wire [31:0] write_data_sr;
+    wire [ 3:0] write_addr_sr;
+    wire        write_data_valid_sr;
+    wire [ 3:0] read_addr_sr;
+    wire        read_addr_valid_sr;
+    wire [31:0] read_data_sr;
+    wire        read_data_valid_sr;
+    wire        read_data_error_sr;
+
     s_axi4l_rd_channel slave_read_channel(
         .i_axi_clock        ( i_axi_clock        ),
         .i_axi_aresetn      ( i_axi_aresetn      ),
@@ -87,26 +98,45 @@ module uart_mini_reg_file
 
         .o_raddr            ( read_addr          ),
         .o_raddr_valid      ( read_addr_valid    ),
-        .i_rdata            ( read_data          ),
-        .i_rdata_valid      ( read_data_valid    ),
-        .i_rdata_error      ( read_data_error    )
+        .i_rdata            ( read_data_sr       ),
+        .i_rdata_valid      ( read_data_valid_sr ),
+        .i_rdata_error      ( read_data_error_sr )
     );
 
-    uart_reg_file_impl uart_reg_file_impl0(
-        .i_clock           ( i_axi_clock      ),
-        .i_aresetn         ( i_axi_aresetn    ),
-        .i_write_data      ( write_data       ),
-        .i_write_addr      ( write_addr       ),
-        .i_write_enable    ( write_data_valid ),
-        .i_read_addr       ( read_addr        ),
-        .i_read_enable     ( read_addr_valid  ),
-        .o_read_data       ( read_data        ),
-        .o_read_data_valid ( read_data_valid  ),
-        .o_read_data_error ( read_data_error  ),
+    wire sync_reset;
 
-        .o_uart_tx      ( o_uart_tx        ),
-        .i_uart_rx      ( i_uart_rx        ),
-        .o_interrupt    ( o_interrupt      )
+    reset_sync reset_sync0(
+        .i_clock           ( i_axi_clock   ),
+        .i_aresetn         ( i_axi_aresetn ),
+        .o_reset           ( sync_reset    )
+    );
+
+    dff_sync_rst #(.WIDTH(32)) dff0(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(write_data), .o_q(write_data_sr));
+    dff_sync_rst #(.WIDTH(32)) dff1(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(read_data),  .o_q(read_data_sr));
+
+    dff_sync_rst #(.WIDTH(4))  dff2(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(write_addr), .o_q(write_addr_sr));
+    dff_sync_rst #(.WIDTH(4))  dff3(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(read_addr),  .o_q(read_addr_sr));
+
+    dff_sync_rst dff4(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(write_data_valid), .o_q(write_data_valid_sr));
+    dff_sync_rst dff5(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(read_addr_valid),  .o_q(read_addr_valid_sr));
+    dff_sync_rst dff6(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(read_data_valid),  .o_q(read_data_valid_sr));
+    dff_sync_rst dff7(.i_clock(i_axi_clock), .i_reset(sync_reset), .i_en(1'b1), .i_d(read_data_error),  .o_q(read_data_error_sr));
+
+    uart_reg_file_impl uart_reg_file_impl0(
+        .i_clock           ( i_axi_clock         ),
+        .i_reset           ( sync_reset          ),
+        .i_write_data      ( write_data_sr       ),
+        .i_write_addr      ( write_addr_sr       ),
+        .i_write_enable    ( write_data_valid_sr ),
+        .i_read_addr       ( read_addr_sr        ),
+        .i_read_enable     ( read_addr_valid_sr  ),
+        .o_read_data       ( read_data           ),
+        .o_read_data_valid ( read_data_valid     ),
+        .o_read_data_error ( read_data_error     ),
+
+        .o_uart_tx         ( o_uart_tx           ),
+        .i_uart_rx         ( i_uart_rx           ),
+        .o_interrupt       ( o_interrupt         )
     );
 
 endmodule
