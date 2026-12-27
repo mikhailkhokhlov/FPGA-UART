@@ -31,6 +31,7 @@ set verilog_files [list           \
     $RTL_DIR/async-fifo-fwft.v    \
     $RTL_DIR/axi-uart-mini.v      \
     $RTL_DIR/uart-mmcm-25mhz.v    \
+    $RTL_DIR/cdc-single.v         \
 ]
 
 set axi4l_verilog_files [glob -nocomplain "$AXI4LITE_DIR/*.v"]

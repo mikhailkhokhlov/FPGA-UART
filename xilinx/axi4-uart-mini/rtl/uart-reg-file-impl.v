@@ -13,7 +13,7 @@
 `include "uart-mmcm-25mhz.v"
 `include "uart-reset.v"
 `include "async-fifo-fwft.v"
-`include "dff-sync-rst.v"
+`include "cdc-single.v"
 
 module uart_reg_file_impl(
     input  wire        i_clock,
@@ -188,15 +188,19 @@ module uart_reg_file_impl(
     );
 
     // Syncronize async i_uart_rx to 25 MHz clock
-    wire uart_rx_0;
-    wire uart_rx_1;
-    dff_sync_rst dff_sync0(.i_clock(clock_25mhz), .i_reset(uart_sreset), .i_en(1'b1), .i_d(i_uart_rx),  .o_q(uart_rx_0));
-    dff_sync_rst dff_sync1(.i_clock(clock_25mhz), .i_reset(uart_sreset), .i_en(1'b1), .i_d(uart_rx_0),  .o_q(uart_rx_1));
+    wire uart_rx_sync;
+
+    cdc_single cdc_rx_uart(
+        .i_src_clock ( 1'b0         ),
+        .i_src       ( i_uart_rx    ),
+        .i_dst_clock ( clock_25mhz  ),
+        .o_dst       ( uart_rx_sync )
+    );
 
     uart_rx uart_rx_0(
         .i_clk25MHz ( clock_25mhz        ),
         .i_reset    ( uart_sreset        ),
-        .i_rx       ( uart_rx_1          ),
+        .i_rx       ( uart_rx_sync       ),
         .o_stop_err ( uart_frame_error   ),
         .o_valid    ( rx_uart_data_valid ),
         .o_rx_data  ( rx_data_upstream   )
