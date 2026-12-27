@@ -73,6 +73,7 @@ module uart_reg_file_impl(
 
     uart_ctrl_reg ctrl_reg( 
         .i_clock         ( i_clock          ),
+        .i_uart_clock    ( clock_25mhz      ),
         .i_reset         ( i_reset          ),
         .i_en            ( reg_wr_enable[0] ),
         .i_ctrl_data     ( i_write_data     ),
@@ -184,7 +185,7 @@ module uart_reg_file_impl(
         .o_empty        ( fifo_rx_empty       ),
         .o_rd_rst_busy  ( fifo_rx_rd_rst_busy ),
 
-        .i_rst          ( reset_rx_fifo       )  //TODO: CDC: sync it!
+        .i_rst          ( reset_rx_fifo       )
     );
 
     // Syncronize async i_uart_rx to 25 MHz clock
