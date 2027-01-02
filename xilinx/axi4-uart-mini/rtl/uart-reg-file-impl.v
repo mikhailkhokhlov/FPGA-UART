@@ -214,13 +214,19 @@ module uart_reg_file_impl(
     reg fifo_tx_empty_delayed;
 
     always @(posedge i_clock)
-        fifo_rx_empty_delayed <= fifo_rx_empty;
+        if (i_reset)
+            fifo_rx_empty_delayed <= 1'b1;
+        else
+            fifo_rx_empty_delayed <= fifo_rx_empty;
 
     // falling edge
     assign fifo_rx_intr = ~fifo_rx_empty & fifo_rx_empty_delayed;
 
     always @(posedge clock_25mhz)
-        fifo_tx_empty_delayed <= fifo_tx_empty;
+        if (i_reset)
+            fifo_tx_empty_delayed <= 1'b1;
+        else
+            fifo_tx_empty_delayed <= fifo_tx_empty;
 
     // rising edge
     assign fifo_tx_intr = fifo_tx_empty & ~fifo_tx_empty_delayed;
@@ -228,8 +234,8 @@ module uart_reg_file_impl(
     // module outputs
     assign o_read_data_valid = (fifo_rx_rd_en | clear_status_reg) ? 1'b1 : 1'b0;
     assign o_read_data = reg_read_data;
-    assign o_read_data_error = (fifo_rx_empty & i_read_enable & (i_read_addr == 32'h0C)) ? 1'b1 : 1'b0;
-    assign o_interrupt = (enable_intr & (fifo_rx_intr | fifo_tx_intr)) ? 1'b1 : 1'b0;
+    assign o_read_data_error = (fifo_rx_empty & i_read_enable & (i_read_addr == 32'h0C));
+    assign o_interrupt = (~i_reset & enable_intr & (fifo_rx_intr | fifo_tx_intr));
 
 endmodule
 
